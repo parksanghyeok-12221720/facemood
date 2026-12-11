@@ -154,6 +154,7 @@ const chapters = [
   { key: "color", label: "컬러", id: "section-color" },
   { key: "makeup", label: "메이크업", id: "section-makeup" },
   { key: "hair", label: "헤어", id: "section-hair" },
+  { key: "coordi", label: "코디", id: "section-coordi" },
 ];
 
 // Photo at /public/detail-service/0N-*.png — real photos already in place.
@@ -216,6 +217,39 @@ const caseAssets = [
   { photo: "/detail-case/case-1.png", ratio: "1536 / 1024" },
   { photo: "/detail-case/case-2.png", ratio: "1313 / 1198" },
   { photo: "/detail-case/case-3.png", ratio: "1315 / 1196" },
+];
+
+const styleExamples = [
+  {
+    key: "hair",
+    label: "HAIR",
+    title: "헤어만 바꿔도 이렇게 달라 보여요",
+    items: [
+      {
+        photo: "/detail-style/hair-layered.jpg",
+        caption: "긴 생머리 → 레이어드컷 + C컬",
+      },
+      {
+        photo: "/detail-style/hair-bob.jpg",
+        caption: "긴 생머리 → 턱선 보브 + 얇은 앞머리",
+      },
+    ],
+  },
+  {
+    key: "coordi",
+    label: "COORDI",
+    title: "옷의 핏과 컬러가 만드는 차이",
+    items: [
+      {
+        photo: "/detail-style/coordi-shearling.jpg",
+        caption: "트레이닝 셋업 → 시어링 자켓 + 체크 미니스커트",
+      },
+      {
+        photo: "/detail-style/coordi-fur.jpg",
+        caption: "올블랙 루즈핏 → 퍼 자켓 + 블랙 미니 + 롱부츠",
+      },
+    ],
+  },
 ];
 
 const faqItems = [
@@ -435,15 +469,23 @@ export default function DetailPage() {
   }
 
   useEffect(() => {
-    const sections = chapters
-      .map((chapter) => document.getElementById(chapter.id))
-      .filter((el): el is HTMLElement => el !== null);
+    // Blocks marked with data-chapter belong to a chapter without being its
+    // scroll target ("none" turns every button off).
+    const sections = [
+      ...chapters
+        .map((chapter) => document.getElementById(chapter.id))
+        .filter((el): el is HTMLElement => el !== null),
+      ...document.querySelectorAll<HTMLElement>("[data-chapter]"),
+    ];
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveChapter(entry.target.id.replace("section-", ""));
+            const target = entry.target as HTMLElement;
+            setActiveChapter(
+              target.dataset.chapter ?? target.id.replace("section-", ""),
+            );
           }
         });
       },
@@ -1138,8 +1180,50 @@ export default function DetailPage() {
         )}
       </Container>
 
+      {/* Hair / coordination examples — AI-generated illustrations, always
+          labelled as such and never attached to names, ratings or reviews. */}
+      {styleExamples.map((chapter) => (
+        <Container
+          key={chapter.key}
+          id={chapter.key === "coordi" ? "section-coordi" : undefined}
+          data-chapter={chapter.key === "hair" ? "hair" : undefined}
+          maxWidth="max-w-3xl"
+          className="mt-10 scroll-mt-20 reveal"
+        >
+          <span className="inline-flex items-center rounded-full bg-violet-100 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-violet-600">
+            {chapter.label}
+          </span>
+          <h2 className="mt-4 text-lg font-bold leading-snug text-black">
+            {chapter.title}
+          </h2>
+
+          <div className="mt-6 flex flex-col gap-5">
+            {chapter.items.map((item) => (
+              <figure key={item.photo}>
+                <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-violet-100">
+                  <Image
+                    src={item.photo}
+                    alt={`${item.caption} (AI 예시 이미지)`}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 720px"
+                    className="object-cover"
+                  />
+                </div>
+                <figcaption className="mt-2 text-center text-xs text-gray-600">
+                  {item.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-400">
+            스타일 변화를 설명하기 위해 AI로 만든 가상 인물이며, 실제 고객 사진이
+            아니에요.
+          </p>
+        </Container>
+      ))}
+
       {/* Featured case studies */}
-      <Container maxWidth="max-w-3xl" className="mt-10 reveal">
+      <Container data-chapter="none" maxWidth="max-w-3xl" className="mt-10 reveal">
         <span className="inline-flex items-center rounded-full bg-violet-100 px-3 py-1 text-[11px] font-semibold tracking-[0.15em] text-violet-600">
           CASE
         </span>

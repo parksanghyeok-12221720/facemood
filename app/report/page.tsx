@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Container from "@/app/components/Container";
+import SnsEmbeds from "@/app/report/SnsEmbeds";
+import HairSimulator from "@/app/report/HairSimulator";
 import {
   ANIMAL_TYPE_IMAGES,
   COLOR_REPORT_CHAPTERS,
@@ -1319,7 +1321,93 @@ export default function ReportPage() {
         });
       })()}
 
+      {/* AI hairstyle preview on the buyer's own photo — hair is not part of
+          the makeup/color single-item reports. */}
+      {report.tier !== "makeup" && report.tier !== "color" && (
+        <Container maxWidth="max-w-3xl" className="mt-16">
+          <div className="border-b-2 border-[var(--ink)] pb-4">
+            <span className="block text-[11px] font-semibold tracking-[0.2em] text-[var(--brass)]">
+              HAIR PREVIEW
+            </span>
+            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight text-[var(--ink)]">
+              내 얼굴에 추천 헤어 입혀보기
+            </h2>
+          </div>
+          <div className="mt-6">
+            <HairSimulator
+              recommended={report.hairStyleType ?? null}
+              isMale={report.tier === "male"}
+            />
+          </div>
+        </Container>
+      )}
+
+      {report.moodboard && report.moodboard.length > 0 && (
+        <Container maxWidth="max-w-3xl" className="mt-16">
+          <div className="border-b-2 border-[var(--ink)] pb-4">
+            <span className="block text-[11px] font-semibold tracking-[0.2em] text-[var(--brass)]">
+              MOOD BOARD
+            </span>
+            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight text-[var(--ink)]">
+              나의 무드 레퍼런스
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-soft)]">
+              추천 추구미와 결이 맞는 핀터레스트 무드 이미지예요. 이미지를 누르면
+              원본 핀터레스트 페이지로 이동해요.
+            </p>
+          </div>
+
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {report.moodboard.map((pin) => (
+              <li key={pin.link}>
+                <a
+                  href={pin.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={pin.imageUrl}
+                    alt={pin.title}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="aspect-[3/4] w-full object-cover"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      )}
+
+      {report.embeds && report.embeds.length > 0 && (
+        <Container maxWidth="max-w-3xl" className="mt-16">
+          <div className="border-b-2 border-[var(--ink)] pb-4">
+            <span className="block text-[11px] font-semibold tracking-[0.2em] text-[var(--brass)]">
+              SNS REFERENCE
+            </span>
+            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight text-[var(--ink)]">
+              요즘 SNS에서 보이는 스타일
+            </h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-[var(--ink-soft)]">
+              인스타그램·X에 공개된 게시물을 원본 그대로 보여드려요. 분위기 참고용
+              이미지이며, 사진 속 인물과 FACEMOOD는 관련이 없습니다.
+            </p>
+          </div>
+          <div className="mt-6">
+            <SnsEmbeds embeds={report.embeds} />
+          </div>
+        </Container>
+      )}
+
       <Container className="mt-12">
+        {report.trendAware && (
+          <p className="mb-3 text-center text-xs leading-relaxed text-[var(--ink-soft)]">
+            이 리포트는 최근 SNS(X·인스타그램)의 스타일 트렌드 흐름도 함께
+            참고해 작성됐어요.
+          </p>
+        )}
         <p className="text-center text-xs leading-relaxed text-[var(--ink-soft)]">
           FACEMOOD는 외모 점수화 없이, 이미지 무드와 스타일 방향만
           분석합니다. 퍼스널컬러는 조명과 카메라 보정에 따라 달라질 수 있어

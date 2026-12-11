@@ -188,10 +188,12 @@ export type PaidMatchReportSummary = {
   bundle: boolean;
   paidAt: string | null;
   reportSentAt: string | null;
+  hasFullReport: boolean;
   createdAt: string;
 };
 
 type PaidMatchReportRow = {
+  has_full_report: number;
   id: string;
   answers: string;
   amount: number | null;
@@ -205,7 +207,8 @@ type PaidMatchReportRow = {
 export function listPaidMatchReports(): PaidMatchReportSummary[] {
   const rows = db
     .prepare(
-      `SELECT id, answers, amount, phone, bundle, paid_at, report_sent_at, created_at
+      `SELECT id, answers, amount, phone, bundle, paid_at, report_sent_at, created_at,
+              (full_report IS NOT NULL) AS has_full_report
        FROM match_reports WHERE paid = 1 ORDER BY paid_at DESC`,
     )
     .all() as PaidMatchReportRow[];
@@ -241,6 +244,7 @@ export function listPaidMatchReports(): PaidMatchReportSummary[] {
       bundle: row.bundle === 1,
       paidAt: row.paid_at,
       reportSentAt: row.report_sent_at,
+      hasFullReport: row.has_full_report === 1,
       createdAt: row.created_at,
     };
   });

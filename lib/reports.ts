@@ -235,10 +235,12 @@ export type PaidReportSummary = {
   bundleGenderCode: string | null;
   paidAt: string | null;
   reportSentAt: string | null;
+  hasFullReport: boolean;
   createdAt: string;
 };
 
 type PaidReportRow = {
+  has_full_report: number;
   id: string;
   answers: string;
   amount: number | null;
@@ -254,7 +256,8 @@ type PaidReportRow = {
 export function listPaidReports(): PaidReportSummary[] {
   const rows = db
     .prepare(
-      `SELECT id, answers, amount, phone, tier, bundle_match_code, bundle_gender_code, paid_at, report_sent_at, created_at
+      `SELECT id, answers, amount, phone, tier, bundle_match_code, bundle_gender_code, paid_at, report_sent_at, created_at,
+              (full_report IS NOT NULL) AS has_full_report
        FROM reports WHERE paid = 1 ORDER BY paid_at DESC`,
     )
     .all() as PaidReportRow[];
@@ -295,6 +298,7 @@ export function listPaidReports(): PaidReportSummary[] {
       bundleGenderCode: row.bundle_gender_code,
       paidAt: row.paid_at,
       reportSentAt: row.report_sent_at,
+      hasFullReport: row.has_full_report === 1,
       createdAt: row.created_at,
     };
   });
@@ -364,6 +368,32 @@ export function getRevenueStats(days = 30): RevenueStats {
   }
 
   return { todayTotal, todayCount, monthTotal, monthCount, allTimeTotal, daily };
+}
+
+export const HAIR_PREVIEW_LIMIT = 3;
+
+// Atomically takes one hair-preview credit from a paid report. Returns how
+// many remain, or null if the report isn't paid or has none left — checked
+// in the UPDATE itself so parallel requests can't overspend.
+export function reserveHairPreview(id: string): number | null {
+  const result = db
+    .prepare(
+      `UPDATE reports SET hair_preview_count = hair_preview_count + 1
+       WHERE id = ? AND paid = 1 AND hair_preview_count < ?`,
+    )
+    .run(id, HAIR_PREVIEW_LIMIT);
+  if (result.changes === 0) return null;
+  const row = db
+    .prepare(`SELECT hair_preview_count AS used FROM reports WHERE id = ?`)
+    .get(id) as { used: number };
+  return HAIR_PREVIEW_LIMIT - row.used;
+}
+
+// Gives the credit back when generation fails.
+export function refundHairPreview(id: string): void {
+  db.prepare(
+    `UPDATE reports SET hair_preview_count = MAX(hair_preview_count - 1, 0) WHERE id = ?`,
+  ).run(id);
 }
 
 export function markReportSent(id: string): void {

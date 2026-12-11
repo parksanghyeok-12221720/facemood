@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import Container from "@/app/components/Container";
+import FaceLab from "@/app/components/face/FaceLab";
 import DiscountCountdown from "@/app/components/DiscountCountdown";
 import { MagazineHero, MagazineBody } from "@/app/result/MagazinePreview";
 import {
@@ -777,6 +778,11 @@ export default function ResultPage() {
           무드 싱크로율은 사진과 답변을 바탕으로 한 스타일 방향 참고값입니다.
           외모 점수나 절대적인 평가는 아닙니다.
         </p>
+      </Container>
+
+      {/* On-device face proportions + color try-on (free, no API calls) */}
+      <Container className="mt-10">
+        <FaceLab />
       </Container>
 
       {/* Current vs target mood */}

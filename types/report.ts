@@ -963,6 +963,14 @@ export type FullReport = {
   animalType?: AnimalTypeCandidate | null;
   hairStyleType?: HairStyleCandidate | MaleHairStyleCandidate | null;
   makeupStyleType?: MakeupStyleCandidate | null;
+  // Pins from FACEMOOD's own Pinterest mood boards (see lib/trendSources/
+  // pinterest.ts) — each links back to its original Pinterest page.
+  moodboard?: { title: string; imageUrl: string; link: string }[];
+  // Public Instagram/X post links, rendered through each platform's
+  // official embed — photos are never copied into our own storage.
+  embeds?: { source: "instagram" | "x"; url: string }[];
+  // True when recent X/Instagram trend signals were fed into this report.
+  trendAware?: boolean;
   // Which chapter list generated this report — /report uses this to pick
   // REPORT_CHAPTERS vs MALE_REPORT_CHAPTERS for the TOC/section numbering.
   // Missing on reports generated before this field existed; treated as

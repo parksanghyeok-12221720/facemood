@@ -7,8 +7,37 @@ import type { DailyRevenuePoint } from "@/lib/reports";
 import { getMatchRevenueStats, listPaidMatchReports } from "@/lib/matchReports";
 import { listFreeCodes } from "@/lib/freeCodes";
 import FreeCodeIssuer from "@/app/admin/FreeCodeIssuer";
+import ResendSmsButton from "@/app/admin/ResendSmsButton";
 
 export const dynamic = "force-dynamic";
+
+// Explains *why* a report hasn't been sent instead of one generic "미발송",
+// and only offers the resend button when a resend can actually succeed.
+function SendStatus({
+  kind,
+  id,
+  phone,
+  hasFullReport,
+  sentAt,
+}: {
+  kind: "report" | "match";
+  id: string;
+  phone: string | null;
+  hasFullReport: boolean;
+  sentAt: string | null;
+}) {
+  if (sentAt) return <span>발송 완료</span>;
+  if (!phone) return <span className="text-gray-500">연락처 없음</span>;
+  if (!hasFullReport) {
+    return <span className="text-gray-500">리포트 생성 전</span>;
+  }
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <span className="text-amber-300">미발송</span>
+      <ResendSmsButton kind={kind} id={id} />
+    </div>
+  );
+}
 
 function formatAmount(amount: number | null): string {
   if (amount == null) return "-";
@@ -289,7 +318,13 @@ export default async function AdminPage() {
                   </td>
                   <td className="px-4 py-3 text-gray-300">{formatDate(report.paidAt)}</td>
                   <td className="px-4 py-3 text-gray-300">
-                    {report.reportSentAt ? "발송 완료" : "미발송"}
+                    <SendStatus
+                      kind="report"
+                      id={report.id}
+                      phone={report.phone}
+                      hasFullReport={report.hasFullReport}
+                      sentAt={report.reportSentAt}
+                    />
                   </td>
                 </tr>
               ))}
@@ -351,7 +386,13 @@ export default async function AdminPage() {
                   <td className="px-4 py-3 text-gray-300">{formatAmount(report.amount)}</td>
                   <td className="px-4 py-3 text-gray-300">{formatDate(report.paidAt)}</td>
                   <td className="px-4 py-3 text-gray-300">
-                    {report.reportSentAt ? "발송 완료" : "미발송"}
+                    <SendStatus
+                      kind="match"
+                      id={report.id}
+                      phone={report.phone}
+                      hasFullReport={report.hasFullReport}
+                      sentAt={report.reportSentAt}
+                    />
                   </td>
                 </tr>
               ))}

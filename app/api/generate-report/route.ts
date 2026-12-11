@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { getReport } from "@/lib/reports";
+import { getEmbedPosts, getMoodboardPins, getTrendDigest } from "@/lib/trends";
 import {
   ANIMAL_TYPE_CANDIDATES,
   COLOR_REPORT_CHAPTERS,
@@ -273,6 +274,7 @@ function buildUserPrompt(
   hasImage: boolean,
   group: ReportChapterKey[],
   tier: ReportTierName,
+  trendDigest: string,
 ) {
   const answerLines = Object.entries(answers ?? {}).map(
     ([key, value]) => `- ${key}: ${String(value)}`,
@@ -291,6 +293,16 @@ function buildUserPrompt(
     "",
     ...previewLines,
     "",
+    ...(trendDigest
+      ? [
+          "아래는 최근 X·인스타그램에서 수집한 스타일/뷰티 트렌드 흐름 요약입니다.",
+          "사용자의 개인화가 항상 우선이며, 사용자의 분위기와 실제로 맞는 항목만 골라서",
+          "'요즘 많이 보이는 흐름' 정도로 자연스럽게 한두 군데 녹이세요. 모든 항목을 나열하지",
+          "말고, 게시글/계정/인물을 언급하거나 인용하지 마세요.",
+          trendDigest,
+          "",
+        ]
+      : []),
     hasImage
       ? tier === "male"
         ? "사진이 첨부되어 있습니다. 사진에서 보이는 헤어, 옷 색감, 전체 분위기를 참고하세요."
@@ -506,16 +518,89 @@ const VISION_CHAPTER_KEYS: ReportChapterKey[] = [
   "colorMoodAnalysis",
 ];
 
+// Which model writes a given chapter. GPT is the default writer; Gemini
+// (when GEMINI_API_KEY is set) takes the photo-analysis chapters, and any
+// Gemini failure falls back to GPT so a purchase never fails because of it.
+type ChapterProvider = {
+  name: "openai" | "gemini";
+  client: OpenAI;
+  model: string;
+};
+
+const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
+
+// Gemini's OpenAI-compatible endpoint doesn't guarantee strict json_schema
+// enforcement, so its output is validated/normalized by hand against the
+// same limits the strict schema gives GPT. Throwing here triggers the GPT
+// fallback.
+function normalizeGeminiChapter(
+  key: ReportChapterKey,
+  tier: ReportTierName,
+  value: unknown,
+): RawChapterResult {
+  const chapter = value as Partial<RawChapterResult> | undefined;
+  const isStrings = (v: unknown): v is string[] =>
+    Array.isArray(v) && v.every((item) => typeof item === "string");
+
+  if (
+    !chapter ||
+    typeof chapter.body !== "string" ||
+    typeof chapter.diagnosis !== "string" ||
+    !isStrings(chapter.keywords) ||
+    !isStrings(chapter.summary) ||
+    !isStrings(chapter.tips) ||
+    !isStrings(chapter.checklist) ||
+    chapter.keywords.length < 3 ||
+    chapter.summary.length < 3 ||
+    chapter.tips.length < 3 ||
+    chapter.checklist.length < 3
+  ) {
+    throw new Error(`Gemini 응답 형식 오류 (${key})`);
+  }
+
+  const schema = chapterSchema(key, tier) as {
+    properties: Record<string, { enum?: string[] }>;
+  };
+  const allowedTypes = schema.properties.type?.enum;
+  if (allowedTypes && !allowedTypes.includes(String(chapter.type))) {
+    throw new Error(`Gemini type 값 오류 (${key})`);
+  }
+
+  return {
+    body: chapter.body,
+    diagnosis: chapter.diagnosis,
+    keywords: chapter.keywords.slice(0, 5),
+    summary: chapter.summary.slice(0, 3),
+    tips: chapter.tips.slice(0, 5),
+    checklist: chapter.checklist.slice(0, 6),
+    ...(allowedTypes ? { type: chapter.type } : {}),
+  };
+}
+
 async function generateChapterGroup(
   client: OpenAI,
+  provider: ChapterProvider,
   group: ReportChapterKey[],
   answers: Record<string, unknown>,
   previewResult: PreviewResult | null,
   imageDataUrl: string | null,
   tier: ReportTierName,
+  trendDigest: string,
 ): Promise<Partial<Record<ReportChapterKey, RawChapterResult>>> {
   const attachImage =
     !!imageDataUrl && group.some((key) => VISION_CHAPTER_KEYS.includes(key));
+
+  const isGemini = provider.name === "gemini";
+  const groupSchema = buildGroupSchema(group, tier);
+
+  const promptText = buildUserPrompt(
+    answers,
+    previewResult,
+    attachImage,
+    group,
+    tier,
+    trendDigest,
+  );
 
   const userContent: (
     | { type: "text"; text: string }
@@ -523,7 +608,9 @@ async function generateChapterGroup(
   )[] = [
     {
       type: "text",
-      text: buildUserPrompt(answers, previewResult, attachImage, group, tier),
+      text: isGemini
+        ? `${promptText}\n\n반드시 아래 JSON 스키마를 그대로 따르는 JSON 객체 하나로만 응답하세요 (설명·마크다운 없이 JSON만):\n${JSON.stringify(groupSchema)}`
+        : promptText,
     },
   ];
 
@@ -532,22 +619,31 @@ async function generateChapterGroup(
   }
 
   const completion = await withRetry(() =>
-    client.chat.completions.create({
-      model: "gpt-5.4-nano",
-      messages: [
-        { role: "system", content: getSystemPrompt(tier) },
-        { role: "user", content: userContent },
-      ],
-      max_completion_tokens: 4000,
-      response_format: {
-        type: "json_schema",
-        json_schema: {
-          name: `report_chapters_${group.join("_")}`,
-          strict: true,
-          schema: buildGroupSchema(group, tier),
-        },
-      },
-    }),
+    isGemini
+      ? provider.client.chat.completions.create({
+          model: provider.model,
+          messages: [
+            { role: "system", content: getSystemPrompt(tier) },
+            { role: "user", content: userContent },
+          ],
+          response_format: { type: "json_object" },
+        })
+      : provider.client.chat.completions.create({
+          model: provider.model,
+          messages: [
+            { role: "system", content: getSystemPrompt(tier) },
+            { role: "user", content: userContent },
+          ],
+          max_completion_tokens: 4000,
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: `report_chapters_${group.join("_")}`,
+              strict: true,
+              schema: groupSchema,
+            },
+          },
+        }),
   );
 
   const content = completion.choices[0]?.message?.content;
@@ -555,9 +651,17 @@ async function generateChapterGroup(
     throw new Error("AI 응답을 받지 못했습니다.");
   }
 
-  const parsed = JSON.parse(content) as Partial<
+  let parsed = JSON.parse(content) as Partial<
     Record<ReportChapterKey, RawChapterResult>
   >;
+
+  if (isGemini) {
+    const normalized: Partial<Record<ReportChapterKey, RawChapterResult>> = {};
+    for (const key of group) {
+      normalized[key] = normalizeGeminiChapter(key, tier, parsed[key]);
+    }
+    parsed = normalized;
+  }
 
   await Promise.all(
     group.map(async (key) => {
@@ -631,14 +735,77 @@ export async function POST(request: NextRequest) {
               : "premium";
 
   const client = new OpenAI({ apiKey });
+  const gptProvider: ChapterProvider = {
+    name: "openai",
+    client,
+    model: "gpt-5.4-nano",
+  };
+
+  // Optional second writer. GEMINI_SCOPE=all sends every chapter to Gemini
+  // first; the default only sends the photo-analysis chapters (and only
+  // when there's actually a photo).
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const geminiProvider: ChapterProvider | null = geminiKey
+    ? {
+        name: "gemini",
+        client: new OpenAI({ apiKey: geminiKey, baseURL: GEMINI_BASE_URL }),
+        model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+      }
+    : null;
+  const geminiScopeAll = process.env.GEMINI_SCOPE === "all";
+
+  // Trend context collected on a schedule from X/Instagram (see
+  // /api/trends/collect) — a cheap DB read, empty until the first run.
+  let trendDigest = "";
+  try {
+    trendDigest = getTrendDigest(tier);
+  } catch (error) {
+    console.warn("trend digest unavailable", error);
+  }
 
   try {
     const groups = getChapterGroups(!!imageDataUrl, tier);
     const groupResults = await mapWithConcurrency(
       groups,
       CHAPTER_CONCURRENCY,
-      (group) =>
-        generateChapterGroup(client, group, answers, previewResult, imageDataUrl, tier),
+      async (group) => {
+        const wantsGemini =
+          geminiProvider &&
+          (geminiScopeAll ||
+            (!!imageDataUrl &&
+              group.some((key) => VISION_CHAPTER_KEYS.includes(key))));
+
+        if (wantsGemini) {
+          try {
+            return await generateChapterGroup(
+              client,
+              geminiProvider,
+              group,
+              answers,
+              previewResult,
+              imageDataUrl,
+              tier,
+              trendDigest,
+            );
+          } catch (error) {
+            console.warn(
+              `Gemini failed for ${group.join(",")}, falling back to GPT`,
+              error,
+            );
+          }
+        }
+
+        return generateChapterGroup(
+          client,
+          gptProvider,
+          group,
+          answers,
+          previewResult,
+          imageDataUrl,
+          tier,
+          trendDigest,
+        );
+      },
     );
 
     const merged = groupResults.reduce(
@@ -675,8 +842,27 @@ export async function POST(request: NextRequest) {
       previewResult ??
       (tier === "male" ? buildMalePreviewResult(answers) : buildPreviewResult(answers));
 
+    // Pinterest moodboard from our own curated boards — only for the full
+    // report tiers (single-item 단품 reports stay topic-locked), and only
+    // when a sync has actually run.
+    let moodboard: FullReport["moodboard"];
+    let embeds: FullReport["embeds"];
+    if (tier === "premium" || tier === "basic" || tier === "male") {
+      try {
+        const pins = getMoodboardPins(visuals.recommendedMood ?? null, 6);
+        if (pins.length > 0) moodboard = pins;
+        const posts = getEmbedPosts(tier, 4);
+        if (posts.length > 0) embeds = posts;
+      } catch (error) {
+        console.warn("moodboard/embeds unavailable", error);
+      }
+    }
+
     const report: FullReport = {
       ...chapters,
+      ...(moodboard ? { moodboard } : {}),
+      ...(embeds ? { embeds } : {}),
+      ...(trendDigest ? { trendAware: true } : {}),
       images: visuals.images,
       colorHint: visuals.colorHint,
       faceShapeType:

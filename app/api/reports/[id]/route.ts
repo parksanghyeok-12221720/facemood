@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getReport,
-  markReportSent,
   updateFullReport,
   updatePreviewResult,
 } from "@/lib/reports";
-import { sendReportReadySms } from "@/lib/notify";
+import { deliverReportSms } from "@/lib/reportSms";
 import type { FullReport, PreviewResult } from "@/types/report";
 
 export const runtime = "nodejs";
@@ -54,21 +53,10 @@ export async function PATCH(
     updated = updateFullReport(id, body.fullReport) || updated;
 
     if (before && !before.fullReport && before.phone) {
-      const reportUrl = `${resolveSiteOrigin(request)}/report?id=${id}`;
-      // A row carries at most one of these — Match-bundle and gender-bundle
-      // are mutually exclusive checkout picks — so whichever is set (if
-      // any) is the one to deliver. The gender-bundle label names the
-      // opposite of this purchase's own tier, since that's what the code
-      // unlocks for the partner.
-      const bundleCode = before.bundleMatchCode ?? before.bundleGenderCode;
-      const bundleLabel = before.bundleMatchCode
-        ? "FACEMOOD Match 무료 이용"
-        : before.tier === "male"
-          ? "여자친구용 FACEMOOD Premium 무료 이용"
-          : "남자친구용 FACEMOOD 무료 이용";
-      sendReportReadySms(before.phone, reportUrl, bundleCode, bundleLabel)
-        .then(() => markReportSent(id))
-        .catch((error) => console.error("sendReportReadySms failed", error));
+      // Failures stay "미발송" in the admin page, where they can be resent.
+      deliverReportSms("report", id, resolveSiteOrigin(request)).catch(
+        (error) => console.error("deliverReportSms failed", error),
+      );
     }
   }
 

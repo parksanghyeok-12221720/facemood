@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getMatchReport,
-  markMatchReportSent,
-  updateMatchFullReport,
-} from "@/lib/matchReports";
-import { sendReportReadySms } from "@/lib/notify";
+import { getMatchReport, updateMatchFullReport } from "@/lib/matchReports";
+import { deliverReportSms } from "@/lib/reportSms";
 import type { MatchFullReport } from "@/types/matchReport";
 
 export const runtime = "nodejs";
@@ -51,15 +47,9 @@ export async function PATCH(
   }
 
   if (before && !before.fullReport && before.phone) {
-    const reportUrl = `${resolveSiteOrigin(request)}/match/report?id=${id}`;
-    sendReportReadySms(
-      before.phone,
-      reportUrl,
-      before.bundleCode,
-      "FACEMOOD Premium 무료 이용",
-    )
-      .then(() => markMatchReportSent(id))
-      .catch((error) => console.error("sendReportReadySms failed", error));
+    deliverReportSms("match", id, resolveSiteOrigin(request)).catch((error) =>
+      console.error("deliverReportSms failed", error),
+    );
   }
 
   return NextResponse.json({ ok: true });

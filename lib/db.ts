@@ -47,6 +47,10 @@ for (const [column, ddl] of [
   ["phone", "ALTER TABLE reports ADD COLUMN phone TEXT"],
   ["report_sent_at", "ALTER TABLE reports ADD COLUMN report_sent_at TEXT"],
   ["tier", "ALTER TABLE reports ADD COLUMN tier TEXT"],
+  [
+    "hair_preview_count",
+    "ALTER TABLE reports ADD COLUMN hair_preview_count INTEGER NOT NULL DEFAULT 0",
+  ],
   ["bundle_match_code", "ALTER TABLE reports ADD COLUMN bundle_match_code TEXT"],
   ["bundle_gender_code", "ALTER TABLE reports ADD COLUMN bundle_gender_code TEXT"],
   [
@@ -116,5 +120,27 @@ db.exec(`
     redeemed_at TEXT
   )
 `);
+
+// Style/fashion signals collected on a schedule from X (via Grok),
+// Instagram (hashtag trend signals) and Pinterest (our own curated boards).
+// Read at report-generation time — never fetched per request.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS trend_items (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'general',
+    gender TEXT NOT NULL DEFAULT 'all',
+    mood TEXT,
+    title TEXT,
+    text TEXT NOT NULL DEFAULT '',
+    keywords TEXT,
+    url TEXT,
+    image_url TEXT,
+    fetched_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )
+`);
+db.exec(
+  `CREATE INDEX IF NOT EXISTS idx_trend_items_source ON trend_items (source, fetched_at)`,
+);
 
 export default db;
