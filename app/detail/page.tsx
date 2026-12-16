@@ -155,7 +155,6 @@ const chapters = [
   { key: "color", label: "컬러", id: "section-color" },
   { key: "makeup", label: "메이크업", id: "section-makeup" },
   { key: "hair", label: "헤어", id: "section-hair" },
-  { key: "coordi", label: "코디", id: "section-coordi" },
 ];
 
 // Photo at /public/detail-service/0N-*.png — real photos already in place.
@@ -233,23 +232,6 @@ const styleExamples = [
       {
         photo: "/detail-style/hair-bob.jpg",
         caption: "긴 생머리 → 턱선 보브 + 얇은 앞머리",
-      },
-    ],
-  },
-  {
-    key: "coordi",
-    label: "COORDI",
-    title: "옷의 핏과 컬러가 만드는 차이",
-    items: [
-      {
-        photo: "/detail-style/coordi-snow.jpg",
-        ratio: "1388 / 1109",
-        caption: "후드 + 조거 팬츠 → 숏패딩 + 롱 머플러 + 레더 미니",
-      },
-      {
-        photo: "/detail-style/coordi-suede.jpg",
-        ratio: "1388 / 1109",
-        caption: "올블랙 루즈핏 → 스웨이드 무스탕 + 블랙 미니 + 롱부츠",
       },
     ],
   },
@@ -1206,13 +1188,12 @@ export default function DetailPage() {
         )}
       </Container>
 
-      {/* Hair / coordination examples — AI-generated illustrations, always
-          labelled as such and never attached to names, ratings or reviews. */}
+      {/* Hair examples — AI-generated illustrations, never attached to names,
+          ratings or reviews. */}
       {styleExamples.map((chapter) => (
         <Container
           key={chapter.key}
-          id={chapter.key === "coordi" ? "section-coordi" : undefined}
-          data-chapter={chapter.key === "hair" ? "hair" : undefined}
+          data-chapter="hair"
           maxWidth="max-w-3xl"
           className="mt-10 scroll-mt-20 reveal"
         >
@@ -1226,10 +1207,7 @@ export default function DetailPage() {
           <div className="mt-6 flex flex-col gap-5">
             {chapter.items.map((item) => (
               <figure key={item.photo}>
-                <div
-                  className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-violet-100"
-                  style={"ratio" in item ? { aspectRatio: item.ratio } : undefined}
-                >
+                <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-violet-100">
                   <Image
                     src={item.photo}
                     alt={`${item.caption} (AI 예시 이미지)`}
