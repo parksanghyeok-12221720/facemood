@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Container from "@/app/components/Container";
 import SnsEmbeds from "@/app/report/SnsEmbeds";
-import HairSimulator from "@/app/report/HairSimulator";
+import { pickCoverImage } from "@/app/report/coverImage";
+import { pickStyleImage } from "@/app/report/styleImage";
 import {
   ANIMAL_TYPE_IMAGES,
   COLOR_REPORT_CHAPTERS,
@@ -734,8 +735,19 @@ function ChapterCard({
   // actually recommends (via the AI-chosen styleTypeValue) rather than a
   // mood-indexed photo unrelated to that chapter's content. Falls back to
   // the old mood-indexed image for reports generated before this existed.
-  const imageSrc =
-    visual === "hero"
+  // Client only: the report is never rendered on the server.
+  const lookImage =
+    visual === "hair" || visual === "makeup"
+      ? pickStyleImage(
+          visual,
+          styleTypeValue,
+          localStorage.getItem(ANSWERS_KEY),
+          localStorage.getItem(PREVIEW_RESULT_KEY),
+        )
+      : null;
+  const imageSrc = lookImage
+    ? lookImage
+    : visual === "hero"
       ? // Only stylingGuide carries a styleTypeValue among hero chapters (the
         // recommended 코디 look); everything else keeps the mood photo.
         (styleTypeValue &&
@@ -1205,6 +1217,13 @@ export default function ReportPage() {
             ? COLOR_REPORT_CHAPTERS
             : REPORT_CHAPTERS;
   const visibleChapters = chapterList.filter((c) => Boolean(report[c.key]));
+  // Only reached on the client (the server snapshot has no report).
+  const coverImage =
+    pickCoverImage(
+      localStorage.getItem(ANSWERS_KEY),
+      localStorage.getItem(PREVIEW_RESULT_KEY),
+      report.tier,
+    ) ?? report.images?.hero;
 
   return (
     <main
@@ -1251,11 +1270,17 @@ export default function ReportPage() {
           </span>
         </div>
 
-        <div className="relative mt-6 aspect-[4/5] w-full overflow-hidden sm:aspect-[16/9]">
-          {report.images?.hero && (
+        {/* Outfit covers are portrait photos, so they stay 4:5 on wide screens
+            instead of being cropped to 16:9. */}
+        <div
+          className={`relative mt-6 aspect-[4/5] w-full overflow-hidden ${
+            coverImage?.startsWith("/coordi-look/") ? "sm:mx-auto sm:max-w-xl" : "sm:aspect-[16/9]"
+          }`}
+        >
+          {coverImage && (
             <>
               <Image
-                src={report.images.hero}
+                src={coverImage}
                 alt=""
                 fill
                 priority
@@ -1339,27 +1364,6 @@ export default function ReportPage() {
           );
         });
       })()}
-
-      {/* AI hairstyle preview on the buyer's own photo — hair is not part of
-          the makeup/color single-item reports. */}
-      {report.tier !== "makeup" && report.tier !== "color" && (
-        <Container maxWidth="max-w-3xl" className="mt-16">
-          <div className="border-b-2 border-[var(--ink)] pb-4">
-            <span className="block text-[11px] font-semibold tracking-[0.2em] text-[var(--brass)]">
-              HAIR PREVIEW
-            </span>
-            <h2 className="mt-1.5 text-[26px] font-semibold leading-tight text-[var(--ink)]">
-              내 얼굴에 추천 헤어 입혀보기
-            </h2>
-          </div>
-          <div className="mt-6">
-            <HairSimulator
-              recommended={report.hairStyleType ?? null}
-              isMale={report.tier === "male"}
-            />
-          </div>
-        </Container>
-      )}
 
       {report.moodboard && report.moodboard.length > 0 && (
         <Container maxWidth="max-w-3xl" className="mt-16">

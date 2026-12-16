@@ -125,10 +125,6 @@ const premiumEventPoints = [
     body: "헤어 · 코디 · 액세서리 · 향수 · 컬러 모두 연결해서 추천해요.",
   },
   {
-    title: "Before → After 스타일 시뮬레이션",
-    body: "추천만 하는 게 아니라 변한 모습을 직접 확인할 수 있어요.",
-  },
-  {
     title: "100페이지 이상의 프리미엄 리포트",
     body: "언제든 다시 확인, 미용실에서도 활용, 쇼핑할 때도 참고할 수 있어요.",
   },
@@ -145,7 +141,6 @@ const premiumFeatureTags = [
   "체형 분석",
   "액세서리 추천",
   "향수 추천",
-  "스타일 시뮬레이션",
 ];
 
 const recommendedForList = [

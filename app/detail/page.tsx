@@ -66,6 +66,12 @@ const moodCardPhotos: Record<string, string> = {
   "청순 에겐st": "/mood/cards/청순 에겐st.png",
   "무채색 핀터걸st": "/mood/cards/무채색 핀터걸st.png",
   "일본 여주st": "/mood/cards/일본여주st.png",
+  "미니멀 시크st": "/coordi-look/card-minimal.jpg",
+  "꾸안꾸 캐주얼st": "/coordi-look/card-casual.jpg",
+  "러블리 윈터st": "/coordi-look/card-lovely.jpg",
+  "오피스 여친st": "/coordi-look/card-office.jpg",
+  "스트릿 와이드st": "/coordi-look/card-street.jpg",
+  "무스탕 무드st": "/coordi-look/card-outer.jpg",
 };
 
 // Display-only teaser price for the PREMIUM EVENT promo card below —
@@ -118,10 +124,6 @@ const premiumEventPoints = [
     body: "헤어 · 메이크업 · 코디 · 액세서리 · 향수 · 컬러 모두 연결해서 추천해요.",
   },
   {
-    title: "Before → After 스타일 시뮬레이션",
-    body: "추천만 하는 게 아니라 변한 모습을 직접 확인할 수 있어요.",
-  },
-  {
     title: "100페이지 이상의 프리미엄 리포트",
     body: "언제든 다시 확인, 미용실에서도 활용, 쇼핑할 때도 참고할 수 있어요.",
   },
@@ -139,7 +141,6 @@ const premiumFeatureTags = [
   "체형 분석",
   "액세서리 추천",
   "향수 추천",
-  "스타일 시뮬레이션",
 ];
 
 const recommendedForList = [
