@@ -73,6 +73,14 @@ export const HAIR_STYLE_CANDIDATES = [
   "클라우드 보브",
   "텍스처 웨이브",
   "허쉬컷",
+  // 2026 trend additions (images in /mood/hair-2026, sources logged in
+  // pinterest-sources.md there).
+  "페이스라인 레이어드컷",
+  "커튼뱅 단발",
+  "픽시컷",
+  "글램 웨이브",
+  "슬릭 스트레이트",
+  "숏 곱슬컷",
 ] as const;
 
 export type HairStyleCandidate = (typeof HAIR_STYLE_CANDIDATES)[number];
@@ -93,6 +101,12 @@ export const HAIR_STYLE_IMAGES: Record<HairStyleCandidate, string> = {
   "클라우드 보브": "/mood/hair/hair_클라우드 보브.png",
   "텍스처 웨이브": "/mood/hair/hair_텍스처 웨이브.png",
   허쉬컷: "/mood/hair/hair_허쉬컷.png",
+  "페이스라인 레이어드컷": "/mood/hair-2026/hair_페이스라인 레이어드컷.jpg",
+  "커튼뱅 단발": "/mood/hair-2026/hair_커튼뱅 단발.jpg",
+  픽시컷: "/mood/hair-2026/hair_픽시컷.jpg",
+  "글램 웨이브": "/mood/hair-2026/hair_글램 웨이브.jpg",
+  "슬릭 스트레이트": "/mood/hair-2026/hair_슬릭 스트레이트.jpg",
+  "숏 곱슬컷": "/mood/hair-2026/hair_숏 곱슬컷.jpg",
 };
 
 export const MAKEUP_STYLE_CANDIDATES = [
@@ -102,6 +116,14 @@ export const MAKEUP_STYLE_CANDIDATES = [
   "은은한 스모키",
   "실버 포인트",
   "고스트 래시",
+  // 2026 trend additions (images in /mood/makeup-2026, sources logged in
+  // pinterest-sources.md there).
+  "굽굽 메이크업",
+  "읏추 메이크업",
+  "블러드 립",
+  "모던 고딕",
+  "포엣코어 블러셔",
+  "노마스카라 룩",
 ] as const;
 
 export type MakeupStyleCandidate = (typeof MAKEUP_STYLE_CANDIDATES)[number];
@@ -114,7 +136,58 @@ export const MAKEUP_STYLE_IMAGES: Record<MakeupStyleCandidate, string> = {
   "은은한 스모키": "/mood/makeup/makeup_ 은은한 스모키.png",
   "실버 포인트": "/mood/makeup/makeup_실버포인트.png",
   "고스트 래시": "/mood/makeup/makeup_고스트 래시.png",
+  "굽굽 메이크업": "/mood/makeup-2026/makeup_굽굽 메이크업.jpg",
+  "읏추 메이크업": "/mood/makeup-2026/makeup_읏추 메이크업.jpg",
+  "블러드 립": "/mood/makeup-2026/makeup_블러드 립.jpg",
+  "모던 고딕": "/mood/makeup-2026/makeup_모던 고딕.jpg",
+  "포엣코어 블러셔": "/mood/makeup-2026/makeup_포엣코어 블러셔.jpg",
+  "노마스카라 룩": "/mood/makeup-2026/makeup_노마스카라 룩.jpg",
 };
+
+// Outfit (코디) looks the stylingGuide chapter can recommend. Same mechanism
+// as the hair/makeup lists above: the AI picks one name for that chapter's
+// "type" field. Sources are logged in /mood/coordi/pinterest-sources.md.
+export const COORDI_STYLE_CANDIDATES = [
+  "레드 포인트룩",
+  "비대칭 플레어룩",
+  "부두아룩",
+  "서프 데일리룩",
+  "레트로 빈티지룩",
+  "꾸안꾸 뉴트럴룩",
+] as const;
+
+export type CoordiStyleCandidate = (typeof COORDI_STYLE_CANDIDATES)[number];
+
+export const COORDI_STYLE_IMAGES: Record<CoordiStyleCandidate, string> = {
+  "레드 포인트룩": "/mood/coordi/레드 포인트룩.jpg",
+  "비대칭 플레어룩": "/mood/coordi/비대칭 플레어룩.jpg",
+  부두아룩: "/mood/coordi/부두아룩.jpg",
+  "서프 데일리룩": "/mood/coordi/서프 데일리룩.jpg",
+  "레트로 빈티지룩": "/mood/coordi/레트로 빈티지룩.jpg",
+  "꾸안꾸 뉴트럴룩": "/mood/coordi/꾸안꾸 뉴트럴룩.jpg",
+};
+
+export const MALE_COORDI_STYLE_CANDIDATES = [
+  "미니멀 와이드룩",
+  "워크 재킷 레이어드룩",
+  "프레피 카디건룩",
+  "아메카지룩",
+  "오버핏 스트릿룩",
+  "그레이 레이어드룩",
+] as const;
+
+export type MaleCoordiStyleCandidate =
+  (typeof MALE_COORDI_STYLE_CANDIDATES)[number];
+
+export const MALE_COORDI_STYLE_IMAGES: Record<MaleCoordiStyleCandidate, string> =
+  {
+    "미니멀 와이드룩": "/mood/coordi/미니멀 와이드룩.jpg",
+    "워크 재킷 레이어드룩": "/mood/coordi/워크 재킷 레이어드룩.jpg",
+    "프레피 카디건룩": "/mood/coordi/프레피 카디건룩.jpg",
+    아메카지룩: "/mood/coordi/아메카지룩.jpg",
+    "오버핏 스트릿룩": "/mood/coordi/오버핏 스트릿룩.jpg",
+    "그레이 레이어드룩": "/mood/coordi/그레이 레이어드룩.jpg",
+  };
 
 export type PreviewResult = {
   recommendedMood: string;
@@ -963,6 +1036,7 @@ export type FullReport = {
   animalType?: AnimalTypeCandidate | null;
   hairStyleType?: HairStyleCandidate | MaleHairStyleCandidate | null;
   makeupStyleType?: MakeupStyleCandidate | null;
+  coordiStyleType?: CoordiStyleCandidate | MaleCoordiStyleCandidate | null;
   // Pins from FACEMOOD's own Pinterest mood boards (see lib/trendSources/
   // pinterest.ts) — each links back to its original Pinterest page.
   moodboard?: { title: string; imageUrl: string; link: string }[];
@@ -1302,6 +1376,10 @@ export const MALE_HAIR_STYLE_CANDIDATES = [
   "텍스처컷",
   "미디엄울프컷",
   "시스루댄디컷",
+  // 2026 trend additions (images in /mood/hair-male-2026).
+  "텍스처 크롭컷",
+  "소프트 멀릿",
+  "플래티넘 블론드",
 ] as const;
 
 export type MaleHairStyleCandidate = (typeof MALE_HAIR_STYLE_CANDIDATES)[number];
@@ -1327,6 +1405,9 @@ export const MALE_HAIR_STYLE_IMAGES: Record<MaleHairStyleCandidate, string> = {
   텍스처컷: "/mood/hair-male/텍스처컷.png",
   미디엄울프컷: "/mood/hair-male/미디엄울프컷.png",
   시스루댄디컷: "/mood/hair-male/시스루댄디컷.png",
+  "텍스처 크롭컷": "/mood/hair-male-2026/hair_텍스처 크롭컷.jpg",
+  "소프트 멀릿": "/mood/hair-male-2026/hair_소프트 멀릿.jpg",
+  "플래티넘 블론드": "/mood/hair-male-2026/hair_플래티넘 블론드.jpg",
 };
 
 // Every reference photo prepared per male mood in public/mood/cards-male —

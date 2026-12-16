@@ -9,7 +9,9 @@ import HairSimulator from "@/app/report/HairSimulator";
 import {
   ANIMAL_TYPE_IMAGES,
   COLOR_REPORT_CHAPTERS,
+  COORDI_STYLE_IMAGES,
   FACE_SHAPE_IMAGES,
+  MALE_COORDI_STYLE_IMAGES,
   HAIR_REPORT_CHAPTERS,
   HAIR_STYLE_IMAGES,
   MAKEUP_REPORT_CHAPTERS,
@@ -21,7 +23,9 @@ import {
   buildPreviewResult,
 } from "@/types/report";
 import type {
+  CoordiStyleCandidate,
   FullReport,
+  MaleCoordiStyleCandidate,
   HairStyleCandidate,
   MakeupStyleCandidate,
   MaleHairStyleCandidate,
@@ -704,7 +708,13 @@ function ChapterCard({
   images: PreviewResult["images"] | undefined;
   colorHint: PreviewResult["colorHint"] | undefined;
   typeValue?: string | null;
-  styleTypeValue?: HairStyleCandidate | MaleHairStyleCandidate | MakeupStyleCandidate | null;
+  styleTypeValue?:
+    | HairStyleCandidate
+    | MaleHairStyleCandidate
+    | MakeupStyleCandidate
+    | CoordiStyleCandidate
+    | MaleCoordiStyleCandidate
+    | null;
   heroPickIndex: number;
   // Alternates which side the photo sits on for photo-led spreads, purely
   // for visual rhythm — flips every time a photo chapter comes up (see the
@@ -726,7 +736,14 @@ function ChapterCard({
   // the old mood-indexed image for reports generated before this existed.
   const imageSrc =
     visual === "hero"
-      ? heroImage
+      ? // Only stylingGuide carries a styleTypeValue among hero chapters (the
+        // recommended 코디 look); everything else keeps the mood photo.
+        (styleTypeValue &&
+          (COORDI_STYLE_IMAGES[styleTypeValue as CoordiStyleCandidate] ||
+            MALE_COORDI_STYLE_IMAGES[
+              styleTypeValue as MaleCoordiStyleCandidate
+            ])) ||
+        heroImage
       : visual === "hair"
         ? (styleTypeValue &&
             (HAIR_STYLE_IMAGES[styleTypeValue as HairStyleCandidate] ||
@@ -1297,7 +1314,9 @@ export default function ReportPage() {
               ? report.hairStyleType
               : chapter.key === "makeupGuide"
                 ? report.makeupStyleType
-                : undefined;
+                : chapter.key === "stylingGuide"
+                  ? report.coordiStyleType
+                  : undefined;
 
           const visual = CHAPTER_VISUALS[chapter.key];
           const heroPickIndex = visual === "hero" ? heroCounter++ : 0;

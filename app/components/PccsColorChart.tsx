@@ -81,6 +81,108 @@ const seasonGroups: Record<
   ],
 };
 
+type Swatch = { name: string; hex: string };
+
+// General seasonal color examples, not a diagnosis of any one person.
+const seasonPalettes: Record<
+  Season,
+  { clothes: Swatch[]; makeup: Swatch[]; avoid: Swatch[] }
+> = {
+  spring: {
+    clothes: [
+      { name: "코랄", hex: "#FF8A70" },
+      { name: "피치", hex: "#FFC3A0" },
+      { name: "아이보리", hex: "#FFF4DC" },
+      { name: "버터 옐로", hex: "#FFE27A" },
+      { name: "애플 그린", hex: "#9DCB5A" },
+    ],
+    makeup: [
+      { name: "코랄 핑크", hex: "#F97C6D" },
+      { name: "살구", hex: "#F7A77F" },
+      { name: "오렌지 레드", hex: "#E8543C" },
+    ],
+    avoid: [
+      { name: "블랙", hex: "#111111" },
+      { name: "차가운 그레이", hex: "#8C929C" },
+    ],
+  },
+  summer: {
+    clothes: [
+      { name: "라벤더", hex: "#B9A7DD" },
+      { name: "스카이 블루", hex: "#A9CBEA" },
+      { name: "로즈 핑크", hex: "#E39BB0" },
+      { name: "소프트 네이비", hex: "#4A5A7B" },
+      { name: "라이트 그레이", hex: "#C9CCD3" },
+    ],
+    makeup: [
+      { name: "로즈", hex: "#C96A80" },
+      { name: "쿨 핑크", hex: "#E88BA6" },
+      { name: "플럼 핑크", hex: "#A85A7A" },
+    ],
+    avoid: [
+      { name: "오렌지", hex: "#F28C28" },
+      { name: "머스타드", hex: "#C99A24" },
+    ],
+  },
+  autumn: {
+    clothes: [
+      { name: "카멜", hex: "#B58150" },
+      { name: "머스타드", hex: "#C2962B" },
+      { name: "올리브", hex: "#707A3A" },
+      { name: "테라코타", hex: "#B5593F" },
+      { name: "크림 베이지", hex: "#E8D6B3" },
+    ],
+    makeup: [
+      { name: "브릭", hex: "#A9483A" },
+      { name: "누드 베이지", hex: "#C08673" },
+      { name: "번트 오렌지", hex: "#B85A2B" },
+    ],
+    avoid: [
+      { name: "네온 핑크", hex: "#FF3E9D" },
+      { name: "아이시 블루", hex: "#CFE8FF" },
+    ],
+  },
+  winter: {
+    clothes: [
+      { name: "퓨어 화이트", hex: "#FFFFFF" },
+      { name: "블랙", hex: "#111111" },
+      { name: "로열 블루", hex: "#2446B5" },
+      { name: "체리 레드", hex: "#C0102F" },
+      { name: "아이시 핑크", hex: "#F6D3E4" },
+    ],
+    makeup: [
+      { name: "트루 레드", hex: "#C4122F" },
+      { name: "푸시아", hex: "#C2227A" },
+      { name: "버건디", hex: "#6E1230" },
+    ],
+    avoid: [
+      { name: "카키", hex: "#7A7448" },
+      { name: "탁한 베이지", hex: "#B7A58A" },
+    ],
+  },
+};
+
+function SwatchRow({ title, swatches }: { title: string; swatches: Swatch[] }) {
+  return (
+    <div className="mt-4">
+      <p className="text-[11px] font-semibold text-gray-500">{title}</p>
+      <ul className="mt-2 grid grid-cols-5 gap-2">
+        {swatches.map((swatch) => (
+          <li key={swatch.name} className="flex flex-col items-center">
+            <span
+              className="h-10 w-10 rounded-full border border-black/10"
+              style={{ backgroundColor: swatch.hex }}
+            />
+            <span className="mt-1 break-keep text-center text-[10px] leading-tight text-gray-500">
+              {swatch.name}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function dotPosition(index: number, total: number, radius: number) {
   const angle = (index / total) * 2 * Math.PI - Math.PI / 2;
   return {
@@ -173,7 +275,14 @@ export default function PccsColorChart() {
         ※버튼을 클릭하면 계절별 정보를 확인할 수 있어요
       </p>
 
-      <p className="mt-5 text-center text-sm font-bold text-black">
+      <SwatchRow title="잘 어울리기 쉬운 옷 색" swatches={seasonPalettes[season].clothes} />
+      <SwatchRow title="립·블러셔 색" swatches={seasonPalettes[season].makeup} />
+      <SwatchRow title="조심해서 쓰면 좋은 색" swatches={seasonPalettes[season].avoid} />
+      <p className="mt-3 text-center text-[10px] leading-relaxed text-gray-400">
+        계절별 일반 예시예요. 개인 진단 결과가 아니에요.
+      </p>
+
+      <p className="mt-6 text-center text-sm font-bold text-black">
         PCCS 색체계
       </p>
 

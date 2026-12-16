@@ -5,7 +5,9 @@ import { getEmbedPosts, getMoodboardPins, getTrendDigest } from "@/lib/trends";
 import {
   ANIMAL_TYPE_CANDIDATES,
   COLOR_REPORT_CHAPTERS,
+  COORDI_STYLE_CANDIDATES,
   FACE_SHAPE_CANDIDATES,
+  MALE_COORDI_STYLE_CANDIDATES,
   HAIR_REPORT_CHAPTERS,
   HAIR_STYLE_CANDIDATES,
   MAKEUP_REPORT_CHAPTERS,
@@ -20,8 +22,10 @@ import {
 } from "@/types/report";
 import type {
   AnimalTypeCandidate,
+  CoordiStyleCandidate,
   FaceShapeCandidate,
   FullReport,
+  MaleCoordiStyleCandidate,
   HairStyleCandidate,
   MakeupStyleCandidate,
   MaleHairStyleCandidate,
@@ -337,6 +341,15 @@ function buildUserPrompt(
           "추천하는 헤어스타일과 일치해야 합니다.",
         ]
       : []),
+    ...(group.includes("stylingGuide")
+      ? [
+          "",
+          "스타일링 세부 가이드 챕터는 본문(body)과 별개로 \"type\" 필드에 이 챕터에서",
+          "가장 핵심적으로 추천하는 코디 룩 하나를 넣어야 합니다. type 값은 반드시",
+          "주어진 후보 목록 중 하나와 정확히 똑같은 문자열이어야 하고, 본문에서 실제로",
+          "추천하는 코디 방향과 일치해야 합니다.",
+        ]
+      : []),
     ...(group.includes("makeupGuide")
       ? [
           "",
@@ -426,6 +439,23 @@ function chapterSchema(key: ReportChapterKey, tier: ReportTierName) {
             tier === "male"
               ? [...MALE_HAIR_STYLE_CANDIDATES]
               : [...HAIR_STYLE_CANDIDATES],
+        },
+      },
+    };
+  }
+  if (key === "stylingGuide") {
+    return {
+      type: "object",
+      additionalProperties: false,
+      required: [...PREMIUM_LAYOUT_REQUIRED, "type"],
+      properties: {
+        ...PREMIUM_LAYOUT_PROPERTIES,
+        type: {
+          type: "string",
+          enum:
+            tier === "male"
+              ? [...MALE_COORDI_STYLE_CANDIDATES]
+              : [...COORDI_STYLE_CANDIDATES],
         },
       },
     };
@@ -880,6 +910,11 @@ export async function POST(request: NextRequest) {
           | undefined) ?? null,
       makeupStyleType:
         (merged.makeupGuide?.type as MakeupStyleCandidate | undefined) ?? null,
+      coordiStyleType:
+        (merged.stylingGuide?.type as
+          | CoordiStyleCandidate
+          | MaleCoordiStyleCandidate
+          | undefined) ?? null,
       tier,
     };
 

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import BeforeAfterSlider from "@/app/components/BeforeAfterSlider";
 import Container from "@/app/components/Container";
 import DiscountCountdownBar from "@/app/components/DiscountCountdownBar";
 import KakaoChannelDiscountPopup from "@/app/components/KakaoChannelDiscountPopup";
@@ -241,12 +242,14 @@ const styleExamples = [
     title: "옷의 핏과 컬러가 만드는 차이",
     items: [
       {
-        photo: "/detail-style/coordi-shearling.jpg",
-        caption: "트레이닝 셋업 → 시어링 자켓 + 체크 미니스커트",
+        photo: "/detail-style/coordi-snow.jpg",
+        ratio: "1388 / 1109",
+        caption: "후드 + 조거 팬츠 → 숏패딩 + 롱 머플러 + 레더 미니",
       },
       {
-        photo: "/detail-style/coordi-fur.jpg",
-        caption: "올블랙 루즈핏 → 퍼 자켓 + 블랙 미니 + 롱부츠",
+        photo: "/detail-style/coordi-suede.jpg",
+        ratio: "1388 / 1109",
+        caption: "올블랙 루즈핏 → 스웨이드 무스탕 + 블랙 미니 + 롱부츠",
       },
     ],
   },
@@ -630,6 +633,15 @@ export default function DetailPage() {
         <p className="mt-3 text-xs text-gray-400">
           무료 미리보기로 먼저 확인할 수 있어요.
         </p>
+      </Container>
+
+      {/* Before / After comparison */}
+      <Container className="mt-10 reveal">
+        <BeforeAfterSlider
+          beforeSrc="/detail-before-after/idol-before.jpg"
+          afterSrc="/detail-before-after/idol-after.jpg"
+          aspectRatio="9 / 16"
+        />
       </Container>
 
       {/* Authority statement */}
@@ -1062,6 +1074,20 @@ export default function DetailPage() {
           <PccsColorChart />
         </div>
 
+        <div className="mx-auto mt-8 max-w-sm">
+          <p className="mb-3 text-center text-sm font-bold text-black">
+            같은 얼굴, 웜톤과 쿨톤 비교
+          </p>
+          <BeforeAfterSlider
+            beforeSrc="/detail-color/idol-cool.jpg"
+            afterSrc="/detail-color/idol-warm.jpg"
+            beforeLabel="쿨톤"
+            afterLabel="웜톤"
+            initialPosition={50}
+            aspectRatio="9 / 16"
+          />
+        </div>
+
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {trendContents.color.cards.map((card, index) => (
             <div
@@ -1200,7 +1226,10 @@ export default function DetailPage() {
           <div className="mt-6 flex flex-col gap-5">
             {chapter.items.map((item) => (
               <figure key={item.photo}>
-                <div className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-violet-100">
+                <div
+                  className="relative aspect-[3/2] w-full overflow-hidden rounded-2xl border border-violet-100"
+                  style={"ratio" in item ? { aspectRatio: item.ratio } : undefined}
+                >
                   <Image
                     src={item.photo}
                     alt={`${item.caption} (AI 예시 이미지)`}
@@ -1215,10 +1244,6 @@ export default function DetailPage() {
               </figure>
             ))}
           </div>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-400">
-            스타일 변화를 설명하기 위해 AI로 만든 가상 인물이며, 실제 고객 사진이
-            아니에요.
-          </p>
         </Container>
       ))}
 
@@ -1577,6 +1602,10 @@ export default function DetailPage() {
       </Container>
 
       <SiteFooter />
+
+      <p className="px-6 pt-3 text-center text-[10px] leading-relaxed text-gray-300">
+        위의 사진들은 고객님들의 편의를 위해 사용된 예시 이미지 입니다.
+      </p>
 
       {/* Sticky bottom CTA — stays visible while scrolling through the page */}
       <DiscountCountdownBar
