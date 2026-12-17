@@ -38,7 +38,18 @@ const MAKEUP_GROUPS: Record<string, string> = {
   "포엣코어 블러셔": "blush",
 };
 
+const PERFUME_GROUPS: Record<string, string> = {
+  플로럴: "floral",
+  우디: "woody",
+  시트러스: "citrus",
+  머스크: "musk",
+  "앰버 바닐라": "amber",
+  그린: "green",
+};
+
 const PHOTOS_PER_GROUP = 4;
+// Perfume product shots are not tied to a gender, so there are more of them.
+const PERFUME_PHOTOS_PER_GROUP = 6;
 
 // Free preview: there is no AI-chosen style name yet, so the recommended mood
 // decides the group. Labels are the direction shown to the reader.
@@ -98,23 +109,27 @@ export function pickPreviewStyle(
 }
 
 export function pickStyleImage(
-  kind: "hair" | "makeup",
+  kind: "hair" | "makeup" | "perfume",
   styleType: string | null | undefined,
   answersRaw: string | null,
   previewRaw: string | null,
 ): string | null {
   if (!styleType || !answersRaw) return null;
   try {
-    if (JSON.parse(answersRaw).gender === "남성") return null;
+    // Hair/makeup photos show women, so men keep their own photo set.
+    if (kind !== "perfume" && JSON.parse(answersRaw).gender === "남성") return null;
   } catch {
     return null;
   }
-  const group = (kind === "hair" ? HAIR_GROUPS : MAKEUP_GROUPS)[styleType];
+  const group = (kind === "hair" ? HAIR_GROUPS : kind === "makeup" ? MAKEUP_GROUPS : PERFUME_GROUPS)[
+    styleType
+  ];
   if (!group) return null;
 
+  const count = kind === "perfume" ? PERFUME_PHOTOS_PER_GROUP : PHOTOS_PER_GROUP;
   const seed = [...`${answersRaw}${previewRaw ?? ""}${styleType}`].reduce(
     (sum, c) => sum + c.charCodeAt(0),
     0,
   );
-  return `/${kind}-look/${group}-${(seed % PHOTOS_PER_GROUP) + 1}.jpg`;
+  return `/${kind}-look/${group}-${(seed % count) + 1}.jpg`;
 }

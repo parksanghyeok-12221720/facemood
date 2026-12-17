@@ -30,6 +30,7 @@ import type {
   HairStyleCandidate,
   MakeupStyleCandidate,
   MaleHairStyleCandidate,
+  PerfumeFamilyCandidate,
   PreviewResult,
   ReportChapterContent,
   ReportChapterKey,
@@ -240,7 +241,14 @@ function PasswordGate({
   );
 }
 
-type ChapterVisual = "hero" | "hair" | "makeup" | "palette" | "typeBadge" | "none";
+type ChapterVisual =
+  | "hero"
+  | "hair"
+  | "makeup"
+  | "perfume"
+  | "palette"
+  | "typeBadge"
+  | "none";
 
 // Only 3 real photos exist (mood/hair/makeup), so images are reserved for
 // the chapters they're actually relevant to rather than repeated on every
@@ -263,7 +271,9 @@ const CHAPTER_VISUALS: Record<ReportChapterKey, ChapterVisual> = {
   faceShapeAnalysis: "typeBadge",
   animalTypeAnalysis: "typeBadge",
   accessoryGuide: "none",
-  perfumeGuide: "none",
+  // Shows a photo only when the report carries the AI-chosen fragrance
+  // family (older cached reports stay text-only).
+  perfumeGuide: "perfume",
 };
 
 type ChapterBlock =
@@ -715,6 +725,7 @@ function ChapterCard({
     | MakeupStyleCandidate
     | CoordiStyleCandidate
     | MaleCoordiStyleCandidate
+    | PerfumeFamilyCandidate
     | null;
   heroPickIndex: number;
   // Alternates which side the photo sits on for photo-led spreads, purely
@@ -737,7 +748,7 @@ function ChapterCard({
   // the old mood-indexed image for reports generated before this existed.
   // Client only: the report is never rendered on the server.
   const lookImage =
-    visual === "hair" || visual === "makeup"
+    visual === "hair" || visual === "makeup" || visual === "perfume"
       ? pickStyleImage(
           visual,
           styleTypeValue,
@@ -780,7 +791,7 @@ function ChapterCard({
   // have a meaningful hero/hair/makeup photo — everything else (roughly
   // 12 of 17 chapters) reads as a text-forward editorial page instead, so
   // the report doesn't overpromise photography it doesn't have.
-  const hasBigPhoto = Boolean(imageSrc) && (visual === "hero" || visual === "hair" || visual === "makeup");
+  const hasBigPhoto = Boolean(imageSrc) && (visual === "hero" || visual === "hair" || visual === "makeup" || visual === "perfume");
 
   const textBlocks = (
     <>
@@ -1341,12 +1352,17 @@ export default function ReportPage() {
                 ? report.makeupStyleType
                 : chapter.key === "stylingGuide"
                   ? report.coordiStyleType
-                  : undefined;
+                  : chapter.key === "perfumeGuide"
+                    ? report.perfumeFamilyType
+                    : undefined;
 
           const visual = CHAPTER_VISUALS[chapter.key];
           const heroPickIndex = visual === "hero" ? heroCounter++ : 0;
           const isReversed =
-            (visual === "hero" || visual === "hair" || visual === "makeup") &&
+            (visual === "hero" ||
+              visual === "hair" ||
+              visual === "makeup" ||
+              (visual === "perfume" && Boolean(styleTypeValue))) &&
             photoSpreadCounter++ % 2 === 1;
 
           return (

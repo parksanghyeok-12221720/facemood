@@ -16,6 +16,7 @@ import {
   MALE_MOOD_CANDIDATES,
   MALE_REPORT_CHAPTERS,
   MOOD_CANDIDATES,
+  PERFUME_FAMILY_CANDIDATES,
   REPORT_CHAPTERS,
   buildMalePreviewResult,
   buildPreviewResult,
@@ -29,6 +30,7 @@ import type {
   HairStyleCandidate,
   MakeupStyleCandidate,
   MaleHairStyleCandidate,
+  PerfumeFamilyCandidate,
   PreviewResult,
   ReportChapterContent,
   ReportChapterKey,
@@ -359,6 +361,15 @@ function buildUserPrompt(
           "실제로 추천하는 메이크업 스타일과 일치해야 합니다.",
         ]
       : []),
+    ...(group.includes("perfumeGuide")
+      ? [
+          "",
+          "향수 무드 추천 챕터는 본문(body)과 별개로 \"type\" 필드에 이 챕터에서",
+          "가장 핵심적으로 추천하는 향 계열 하나를 넣어야 합니다. type 값은 반드시",
+          "주어진 후보 목록 중 하나와 정확히 똑같은 문자열이어야 하고, 본문에서 실제로",
+          "추천하는 향 계열과 일치해야 합니다.",
+        ]
+      : []),
   ].join("\n");
 }
 
@@ -468,6 +479,17 @@ function chapterSchema(key: ReportChapterKey, tier: ReportTierName) {
       properties: {
         ...PREMIUM_LAYOUT_PROPERTIES,
         type: { type: "string", enum: [...MAKEUP_STYLE_CANDIDATES] },
+      },
+    };
+  }
+  if (key === "perfumeGuide") {
+    return {
+      type: "object",
+      additionalProperties: false,
+      required: [...PREMIUM_LAYOUT_REQUIRED, "type"],
+      properties: {
+        ...PREMIUM_LAYOUT_PROPERTIES,
+        type: { type: "string", enum: [...PERFUME_FAMILY_CANDIDATES] },
       },
     };
   }
@@ -915,6 +937,8 @@ export async function POST(request: NextRequest) {
           | CoordiStyleCandidate
           | MaleCoordiStyleCandidate
           | undefined) ?? null,
+      perfumeFamilyType:
+        (merged.perfumeGuide?.type as PerfumeFamilyCandidate | undefined) ?? null,
       tier,
     };
 

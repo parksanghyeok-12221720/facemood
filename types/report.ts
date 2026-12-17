@@ -60,6 +60,20 @@ export const ANIMAL_TYPE_IMAGES: Record<AnimalTypeCandidate, string> = {
   수달상: "/mood/animaltype/수달상.png",
 };
 
+// Fragrance families the perfumeGuide chapter can recommend. The AI picks
+// one for the chapter's "type" field so the photo (public/perfume-look)
+// matches the chapter text.
+export const PERFUME_FAMILY_CANDIDATES = [
+  "플로럴",
+  "우디",
+  "시트러스",
+  "머스크",
+  "앰버 바닐라",
+  "그린",
+] as const;
+
+export type PerfumeFamilyCandidate = (typeof PERFUME_FAMILY_CANDIDATES)[number];
+
 export const HAIR_STYLE_CANDIDATES = [
   "샌드펌",
   "시스루뱅",
@@ -1037,6 +1051,7 @@ export type FullReport = {
   hairStyleType?: HairStyleCandidate | MaleHairStyleCandidate | null;
   makeupStyleType?: MakeupStyleCandidate | null;
   coordiStyleType?: CoordiStyleCandidate | MaleCoordiStyleCandidate | null;
+  perfumeFamilyType?: PerfumeFamilyCandidate | null;
   // Pins from FACEMOOD's own Pinterest mood boards (see lib/trendSources/
   // pinterest.ts) — each links back to its original Pinterest page.
   moodboard?: { title: string; imageUrl: string; link: string }[];
