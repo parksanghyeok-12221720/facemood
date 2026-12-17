@@ -59,11 +59,29 @@ function parse(raw: string | null): Record<string, unknown> {
   }
 }
 
+// Label and styling tip for each look, shown next to the free preview photo.
+export const LOOK_INFO: Record<Look, { label: string; tip: string }> = {
+  minimal: { label: "미니멀 시크", tip: "무채색으로 맞추고 가방 하나만 색을 넣어 보세요." },
+  casual: { label: "꾸안꾸 캐주얼", tip: "짧은 아우터에 청바지, 머플러로 포인트를 주세요." },
+  lovely: { label: "러블리 윈터", tip: "포근한 니트와 체크 스커트에 밝은 머플러를 더해 보세요." },
+  office: { label: "오피스 여친", tip: "셔츠 깃을 살짝 꺼내고 가디건과 슬랙스로 정리해 보세요." },
+  street: { label: "스트릿 와이드", tip: "위는 짧게, 아래는 넉넉하게 입으면 비율이 살아나요." },
+  outer: { label: "무스탕 무드", tip: "무스탕에 데님처럼 질감이 다른 소재를 함께 입어 보세요." },
+};
+
 export function pickCoverImage(
   answersRaw: string | null,
   previewRaw: string | null,
   tier: string | undefined,
 ): string | null {
+  return pickCover(answersRaw, previewRaw, tier)?.src ?? null;
+}
+
+export function pickCover(
+  answersRaw: string | null,
+  previewRaw: string | null,
+  tier: string | undefined,
+): { src: string; look: Look } | null {
   if (tier === "male" || tier === "hair" || tier === "makeup" || tier === "color") return null;
   const answers = parse(answersRaw);
   if (!answersRaw || answers.gender === "남성") return null;
@@ -87,5 +105,5 @@ export function pickCoverImage(
 
   // Same answers always give the same photo; different readers vary.
   const seed = [...`${answersRaw}${previewRaw ?? ""}`].reduce((sum, c) => sum + c.charCodeAt(0), 0);
-  return `/coordi-look/${look}-${COVERS[look][seed % COVERS[look].length]}.jpg`;
+  return { src: `/coordi-look/${look}-${COVERS[look][seed % COVERS[look].length]}.jpg`, look };
 }

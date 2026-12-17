@@ -13,6 +13,9 @@ import Container from "@/app/components/Container";
 import FaceLab from "@/app/components/face/FaceLab";
 import DiscountCountdown from "@/app/components/DiscountCountdown";
 import { MagazineHero, MagazineBody } from "@/app/result/MagazinePreview";
+import ShareCard from "@/app/result/ShareCard";
+import { LOOK_INFO, pickCover } from "@/app/report/coverImage";
+import { pickPreviewStyle } from "@/app/report/styleImage";
 import {
   REPORT_CHAPTERS,
   buildPreviewResult,
@@ -675,6 +678,18 @@ export default function ResultPage() {
     (a, b) => b.score - a.score,
   );
 
+  // Free teaser photos picked from the answers (women only; men keep the
+  // blurred mood photos). The photo and direction name are shown, the how-to
+  // stays locked.
+  const coverPick = pickCover(answersRaw, personalizedRaw, "premium");
+  const teasers: Record<"styling" | "hair" | "makeup", { src: string; label: string; tip?: string } | null> = {
+    styling: coverPick
+      ? { src: coverPick.src, label: LOOK_INFO[coverPick.look].label, tip: LOOK_INFO[coverPick.look].tip }
+      : null,
+    hair: pickPreviewStyle("hair", answersRaw, previewResult.recommendedMood),
+    makeup: pickPreviewStyle("makeup", answersRaw, previewResult.recommendedMood),
+  };
+
   return (
     <main
       className="min-h-screen bg-white pb-44 pt-6 text-[var(--ink)]"
@@ -928,6 +943,10 @@ export default function ResultPage() {
         <MissionCarousel missions={previewResult.missions} />
       </Container>
 
+      <Container className="mt-10">
+        <ShareCard result={previewResult} />
+      </Container>
+
       {/* Preview locked — styling / hair / makeup */}
       <Container className="mt-10">
         <span className="text-[11px] font-semibold tracking-[0.2em] text-[var(--lavender-deep)]">
@@ -945,26 +964,48 @@ export default function ResultPage() {
           {(["styling", "hair", "makeup"] as const).map((key) => {
             const hint = previewResult.hints[key];
             const locked = LOCKED_HINT_COPY[key];
+            const teaser = teasers[key];
             const hintImage =
-              key === "styling" ? previewResult.images.hero : previewResult.images[key];
+              teaser?.src ?? (key === "styling" ? previewResult.images.hero : previewResult.images[key]);
             return (
               <div
                 key={key}
                 className="overflow-hidden rounded-2xl border border-[var(--hairline)] bg-white"
               >
-                <div className="relative aspect-[16/9] w-full bg-[var(--lavender)]">
+                <div
+                  className={`relative w-full bg-[var(--lavender)] ${
+                    teaser ? "aspect-[4/5]" : "aspect-[16/9]"
+                  }`}
+                >
                   <Image
                     src={hintImage}
                     alt={hint.title}
                     fill
                     sizes="(min-width: 448px) 448px, 100vw"
                     loading="eager"
-                    className="object-cover blur-[8px]"
+                    className={teaser ? "object-cover object-top" : "object-cover blur-[8px]"}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-[var(--ink)]/30 to-black/60" />
-                  <span className="absolute inset-0 flex items-center justify-center text-[12px] font-medium text-white/85">
-                    {locked.caption}
-                  </span>
+                  {teaser ? (
+                    <>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                      <div className="absolute inset-x-4 bottom-4">
+                        <span className="text-[10.5px] font-semibold tracking-[0.12em] text-white/80">
+                          {key === "styling" ? "추천 코디 방향" : key === "hair" ? "추천 헤어 방향" : "추천 메이크업 방향"}
+                        </span>
+                        <p className="mt-1 text-[20px] font-extrabold text-white">{teaser.label}</p>
+                        {teaser.tip && (
+                          <p className="mt-1 text-[12.5px] leading-relaxed text-white/90 break-keep">{teaser.tip}</p>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-[var(--ink)]/30 to-black/60" />
+                      <span className="absolute inset-0 flex items-center justify-center text-[12px] font-medium text-white/85">
+                        {locked.caption}
+                      </span>
+                    </>
+                  )}
                   <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[var(--ink)] shadow-sm">
                     <LockIcon />
                   </span>

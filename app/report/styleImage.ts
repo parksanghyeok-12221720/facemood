@@ -40,6 +40,63 @@ const MAKEUP_GROUPS: Record<string, string> = {
 
 const PHOTOS_PER_GROUP = 4;
 
+// Free preview: there is no AI-chosen style name yet, so the recommended mood
+// decides the group. Labels are the direction shown to the reader.
+const HAIR_BY_MOOD: Record<string, string> = {
+  "청순 자연형": "straight",
+  "고급 도시형": "wave",
+  "차분 시크형": "bob",
+  "러블리 여리형": "bang",
+  "힙 트렌디형": "short",
+  "러블리 힙형": "layered",
+  "청순 에겐형": "bang",
+  "일본 여주형": "bob",
+};
+const MAKEUP_BY_MOOD: Record<string, string> = {
+  "청순 자연형": "natural",
+  "고급 도시형": "glow",
+  "차분 시크형": "smoky",
+  "러블리 여리형": "blush",
+  "힙 트렌디형": "silver",
+  "러블리 힙형": "redlip",
+  "청순 에겐형": "natural",
+  "일본 여주형": "glow",
+};
+const GROUP_LABELS: Record<string, string> = {
+  straight: "자연스러운 생머리",
+  wave: "볼륨 웨이브",
+  bob: "단정한 단발 보브",
+  bang: "앞머리 레이어드",
+  short: "가벼운 숏컷",
+  layered: "얼굴선 레이어드컷",
+  natural: "내추럴 메이크업",
+  glow: "글로우 메이크업",
+  smoky: "은은한 스모키",
+  blush: "러블리 블러셔",
+  silver: "실버 포인트",
+  redlip: "레드 립 포인트",
+};
+
+export function pickPreviewStyle(
+  kind: "hair" | "makeup",
+  answersRaw: string | null,
+  recommendedMood: string,
+): { src: string; label: string } | null {
+  if (!answersRaw) return null;
+  try {
+    if (JSON.parse(answersRaw).gender === "남성") return null;
+  } catch {
+    // The dev mock marker is not JSON — treat as a female preview.
+  }
+  const group = (kind === "hair" ? HAIR_BY_MOOD : MAKEUP_BY_MOOD)[recommendedMood];
+  if (!group) return null;
+  const seed = [...`${answersRaw}${kind}`].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return {
+    src: `/${kind}-look/${group}-${(seed % PHOTOS_PER_GROUP) + 1}.jpg`,
+    label: GROUP_LABELS[group],
+  };
+}
+
 export function pickStyleImage(
   kind: "hair" | "makeup",
   styleType: string | null | undefined,
