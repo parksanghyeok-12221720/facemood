@@ -32,12 +32,14 @@ export default function HotLiveCounter() {
       // Wide, weighted-random delay/step so ticks don't read as a metronome
       // incrementing by a near-constant amount on a near-constant beat —
       // mostly quick small ticks, occasionally a longer pause or a bigger jump.
-      const delay = 350 + Math.random() * 2800;
+      // Calm cadence: a tick every ~1.6-4.5s and mostly +1/+2, so the number
+      // creeps up like real traffic instead of flickering and jumping.
+      const delay = 1600 + Math.random() * 2900;
       setTimeout(() => {
         if (cancelled) return;
 
         const roll = Math.random();
-        const step = roll < 0.45 ? 1 : roll < 0.75 ? 2 : roll < 0.93 ? 3 : roll < 0.99 ? 5 : 8;
+        const step = roll < 0.6 ? 1 : roll < 0.9 ? 2 : 3;
 
         setPrevFormatted(countRef.current.toLocaleString());
         setCount((prev) => prev + step);
