@@ -51,6 +51,66 @@ const KEYWORDS: [string, Scores][] = [
   ["직장", { office: 2 }],
 ];
 
+// ---------------------------------------------------------------------------
+// Men: same idea with the six male looks in public/coordi-look-male/.
+// ---------------------------------------------------------------------------
+type MaleLook = "minimal" | "work" | "preppy" | "ameka" | "street" | "gray";
+type MaleScores = Partial<Record<MaleLook, number>>;
+
+const MALE_PREFERRED: Record<string, MaleScores> = {
+  댄디: { preppy: 3, gray: 1 },
+  미니멀: { minimal: 3, gray: 1 },
+  시티보이: { ameka: 2, minimal: 1, work: 1 },
+  스트릿: { street: 3, ameka: 1 },
+  클래식: { preppy: 2, work: 2 },
+  빈티지: { ameka: 2, work: 2 },
+};
+const MALE_MOOD: Record<string, MaleScores> = {
+  댄디: { preppy: 2, gray: 1 },
+  미니멀: { minimal: 2, gray: 1 },
+  시티보이: { ameka: 2, minimal: 1 },
+  스트릿: { street: 2 },
+  클래식: { preppy: 1, work: 2 },
+  모던: { gray: 2, minimal: 1 },
+};
+const MALE_KEYWORDS: [string, MaleScores][] = [
+  ["댄디", { preppy: 1 }],
+  ["미니멀", { minimal: 1 }],
+  ["시티보이", { ameka: 1 }],
+  ["스트릿", { street: 1 }],
+  ["클래식", { work: 1 }],
+  ["모던", { gray: 1 }],
+  ["면접", { preppy: 1, gray: 1 }],
+  ["출근", { preppy: 1, gray: 1 }],
+];
+
+export const MALE_LOOK_INFO: Record<MaleLook, { label: string; tip: string }> = {
+  minimal: { label: "미니멀 와이드룩", tip: "상의는 단정하게, 하의는 와이드 슬랙스로 실루엣을 정리해 보세요." },
+  work: { label: "워크 재킷 레이어드룩", tip: "짧은 워크 재킷 안에 셔츠를 겹쳐 입으면 입체감이 살아나요." },
+  preppy: { label: "프레피 카디건룩", tip: "카디건 안에 셔츠 깃을 살짝 보이게 입어 보세요." },
+  ameka: { label: "아메카지룩", tip: "카고·치노 팬츠에 가벼운 아우터로 편한 분위기를 만들어 보세요." },
+  street: { label: "오버핏 스트릿룩", tip: "상의 볼륨이 크면 하의 길이를 정리해 균형을 맞춰 보세요." },
+  gray: { label: "그레이 레이어드룩", tip: "그레이 니트에 흰 티를 레이어드하면 깔끔하고 부드러워요." },
+};
+
+function pickMaleCover(answers: Record<string, unknown>, answersRaw: string, previewRaw: string | null) {
+  const total: Record<MaleLook, number> = { minimal: 0, work: 0, preppy: 0, ameka: 0, street: 0, gray: 0 };
+  const add = (scores: MaleScores | undefined) => {
+    for (const [look, score] of Object.entries(scores ?? {})) total[look as MaleLook] += score;
+  };
+  String(answers.preferredStyle ?? "")
+    .split(",")
+    .forEach((name) => add(MALE_PREFERRED[name.trim()]));
+  add(MALE_MOOD[String(parse(previewRaw).recommendedMood ?? "")]);
+  const text = `${answers.moodDirection ?? ""} ${answers.purpose ?? ""}`;
+  for (const [word, scores] of MALE_KEYWORDS) if (text.includes(word)) add(scores);
+
+  const [look] = (Object.keys(total) as MaleLook[]).sort((a, b) => total[b] - total[a]);
+  if (total[look] === 0) return null;
+  const seed = [...`${answersRaw}${previewRaw ?? ""}`].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return { src: `/coordi-look-male/${look}-${(seed % 4) + 1}.jpg`, look };
+}
+
 function parse(raw: string | null): Record<string, unknown> {
   try {
     return raw ? JSON.parse(raw) : {};
@@ -81,10 +141,14 @@ export function pickCover(
   answersRaw: string | null,
   previewRaw: string | null,
   tier: string | undefined,
-): { src: string; look: Look } | null {
-  if (tier === "male" || tier === "hair" || tier === "makeup" || tier === "color") return null;
+): { src: string; look: Look | MaleLook; male?: boolean } | null {
+  if (tier === "hair" || tier === "makeup" || tier === "color") return null;
   const answers = parse(answersRaw);
-  if (!answersRaw || answers.gender === "남성") return null;
+  if (!answersRaw) return null;
+  if (answers.gender === "남성" || tier === "male") {
+    const male = pickMaleCover(answers, answersRaw, previewRaw);
+    return male ? { ...male, male: true } : null;
+  }
 
   const total: Record<Look, number> = {
     minimal: 0, casual: 0, lovely: 0, office: 0, street: 0, outer: 0,

@@ -14,7 +14,7 @@ import FaceLab from "@/app/components/face/FaceLab";
 import DiscountCountdown from "@/app/components/DiscountCountdown";
 import { MagazineHero, MagazineBody } from "@/app/result/MagazinePreview";
 import ShareCard from "@/app/result/ShareCard";
-import { LOOK_INFO, pickCover } from "@/app/report/coverImage";
+import { LOOK_INFO, MALE_LOOK_INFO, pickCover } from "@/app/report/coverImage";
 import { pickPreviewStyle } from "@/app/report/styleImage";
 import {
   REPORT_CHAPTERS,
@@ -684,7 +684,9 @@ export default function ResultPage() {
   const coverPick = pickCover(answersRaw, personalizedRaw, "premium");
   const teasers: Record<"styling" | "hair" | "makeup", { src: string; label: string; tip?: string } | null> = {
     styling: coverPick
-      ? { src: coverPick.src, label: LOOK_INFO[coverPick.look].label, tip: LOOK_INFO[coverPick.look].tip }
+      ? coverPick.male
+        ? { src: coverPick.src, ...MALE_LOOK_INFO[coverPick.look as keyof typeof MALE_LOOK_INFO] }
+        : { src: coverPick.src, ...LOOK_INFO[coverPick.look as keyof typeof LOOK_INFO] }
       : null,
     hair: pickPreviewStyle("hair", answersRaw, previewResult.recommendedMood),
     makeup: pickPreviewStyle("makeup", answersRaw, previewResult.recommendedMood),

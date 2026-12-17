@@ -1285,7 +1285,7 @@ export default function ReportPage() {
             instead of being cropped to 16:9. */}
         <div
           className={`relative mt-6 aspect-[4/5] w-full overflow-hidden ${
-            coverImage?.startsWith("/coordi-look/") ? "sm:mx-auto sm:max-w-xl" : "sm:aspect-[16/9]"
+            coverImage?.startsWith("/coordi-look") ? "sm:mx-auto sm:max-w-xl" : "sm:aspect-[16/9]"
           }`}
         >
           {coverImage && (

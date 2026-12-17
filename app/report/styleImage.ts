@@ -38,6 +38,48 @@ const MAKEUP_GROUPS: Record<string, string> = {
   "포엣코어 블러셔": "blush",
 };
 
+// Men's hair photos live in public/hair-look-male/ (6 groups x 4 photos).
+const MALE_HAIR_GROUPS: Record<string, string> = {
+  가르마펌: "parting",
+  시스루펌: "parting",
+  빈티지펌: "parting",
+  빈티지펌2: "parting",
+  포인펌: "parting",
+  시스루포인펌: "parting",
+  스왈로펌: "parting",
+  히피펌: "parting",
+  슬릭댄디컷: "slick",
+  슬릭백: "slick",
+  "포마드 리젠트": "slick",
+  셀릭컷: "short",
+  텍스처컷: "short",
+  "텍스처 크롭컷": "short",
+  세미리프컷: "layered",
+  세미리프펌: "layered",
+  소프트레이어컷: "layered",
+  미디엄울프컷: "wolf",
+  "소프트 멀릿": "wolf",
+  시스루댄디컷: "bang",
+  "플래티넘 블론드": "bang",
+};
+
+const MALE_HAIR_BY_MOOD: Record<string, string> = {
+  댄디: "parting",
+  미니멀: "short",
+  시티보이: "layered",
+  스트릿: "wolf",
+  클래식: "slick",
+  모던: "bang",
+};
+const MALE_GROUP_LABELS: Record<string, string> = {
+  parting: "자연스러운 가르마 스타일",
+  slick: "깔끔한 슬릭 스타일",
+  short: "단정한 숏 텍스처컷",
+  layered: "가벼운 레이어드컷",
+  wolf: "트렌디한 울프·멀릿",
+  bang: "시스루 앞머리 스타일",
+};
+
 const PERFUME_GROUPS: Record<string, string> = {
   플로럴: "floral",
   우디: "woody",
@@ -94,10 +136,24 @@ export function pickPreviewStyle(
   recommendedMood: string,
 ): { src: string; label: string } | null {
   if (!answersRaw) return null;
+  let male = false;
+  let answers: Record<string, unknown> = {};
   try {
-    if (JSON.parse(answersRaw).gender === "남성") return null;
+    answers = JSON.parse(answersRaw);
+    male = answers.gender === "남성";
   } catch {
     // The dev mock marker is not JSON — treat as a female preview.
+  }
+  if (male) {
+    // There is no men's makeup chapter, so only the hair teaser exists.
+    if (kind !== "hair") return null;
+    // Falls back to the first preferred style when the stored mood is not a
+    // men's mood.
+    const first = String(answers.preferredStyle ?? "").split(",")[0]?.trim() ?? "";
+    const g = MALE_HAIR_BY_MOOD[recommendedMood] ?? MALE_HAIR_BY_MOOD[first];
+    if (!g) return null;
+    const s = [...`${answersRaw}${kind}`].reduce((sum, c) => sum + c.charCodeAt(0), 0);
+    return { src: `/hair-look-male/${g}-${(s % PHOTOS_PER_GROUP) + 1}.jpg`, label: MALE_GROUP_LABELS[g] };
   }
   const group = (kind === "hair" ? HAIR_BY_MOOD : MAKEUP_BY_MOOD)[recommendedMood];
   if (!group) return null;
@@ -115,15 +171,18 @@ export function pickStyleImage(
   previewRaw: string | null,
 ): string | null {
   if (!styleType || !answersRaw) return null;
+  let male = false;
   try {
-    // Hair/makeup photos show women, so men keep their own photo set.
-    if (kind !== "perfume" && JSON.parse(answersRaw).gender === "남성") return null;
+    male = JSON.parse(answersRaw).gender === "남성";
   } catch {
     return null;
   }
-  const group = (kind === "hair" ? HAIR_GROUPS : kind === "makeup" ? MAKEUP_GROUPS : PERFUME_GROUPS)[
-    styleType
-  ];
+  // Women's makeup/hair photos show women; men get their own hair set, and
+  // there is no men's makeup chapter.
+  if (male && kind === "makeup") return null;
+  const table =
+    kind === "perfume" ? PERFUME_GROUPS : kind === "makeup" ? MAKEUP_GROUPS : male ? MALE_HAIR_GROUPS : HAIR_GROUPS;
+  const group = table[styleType];
   if (!group) return null;
 
   const count = kind === "perfume" ? PERFUME_PHOTOS_PER_GROUP : PHOTOS_PER_GROUP;
@@ -131,5 +190,6 @@ export function pickStyleImage(
     (sum, c) => sum + c.charCodeAt(0),
     0,
   );
-  return `/${kind}-look/${group}-${(seed % count) + 1}.jpg`;
+  const folder = male && kind === "hair" ? "hair-look-male" : `${kind}-look`;
+  return `/${folder}/${group}-${(seed % count) + 1}.jpg`;
 }
