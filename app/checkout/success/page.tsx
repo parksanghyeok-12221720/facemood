@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Container from "@/app/components/Container";
+import { reportIdFromOrderId } from "@/lib/orderId";
 
 const PENDING_PASSWORD_KEY = "facemood_pending_password";
 const PENDING_PHONE_KEY = "facemood_pending_phone";
@@ -90,7 +91,7 @@ export default function CheckoutSuccessPage() {
           currency: "KRW",
         });
         if (!cancelled) {
-          window.location.href = `/report?id=${orderId}`;
+          window.location.href = `/report?id=${reportIdFromOrderId(orderId)}`;
         }
       } catch (error) {
         if (!cancelled) {

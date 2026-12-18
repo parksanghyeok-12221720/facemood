@@ -15,6 +15,7 @@ import {
   PREMIUM_PRICE_KRW,
 } from "@/lib/payment";
 import { TEST_AMOUNT_KRW, isTestPhone } from "@/lib/testPayment";
+import { makeOrderId } from "@/lib/orderId";
 
 const REPORT_ID_KEY = "facemood_report_id";
 const PENDING_PASSWORD_KEY = "facemood_pending_password";
@@ -452,7 +453,7 @@ export default function MaleCheckoutPage() {
       sessionStorage.setItem(PENDING_KAKAO_DISCOUNT_KEY, kakaoDiscountApplied ? "1" : "0");
 
       await widgets.requestPayment({
-        orderId: reportId,
+        orderId: makeOrderId(reportId),
         orderName: `FACEMOOD ${TIER_LABEL[tier]} 리포트`,
         customerMobilePhone: `${phonePrefix}${phoneMiddle}${phoneLast}`,
         successUrl: `${window.location.origin}/checkout/success`,

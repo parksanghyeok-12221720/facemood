@@ -18,6 +18,7 @@ import {
   confirmTossPayment,
 } from "@/lib/payment";
 import { KAKAO_CHANNEL_DISCOUNT_KRW } from "@/lib/kakaoChannel";
+import { reportIdFromOrderId } from "@/lib/orderId";
 import { TEST_AMOUNT_KRW, isTestPhone } from "@/lib/testPayment";
 
 export const runtime = "nodejs";
@@ -44,7 +45,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { paymentKey, orderId, amount, password, phone, kakaoDiscount } = body;
+  const { paymentKey, amount, password, phone, kakaoDiscount } = body;
+  // Toss knows the per-attempt order id; our records use the report id.
+  const tossOrderId = body.orderId;
+  const orderId = tossOrderId ? reportIdFromOrderId(tossOrderId) : undefined;
   // "premiumMatch" is a separate SKU (Premium report + a free FACEMOOD
   // Match redemption code) but the report itself is always generated at
   // premium depth — the bundle flag lives on bundle_match_code, not tier.
@@ -140,7 +144,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await confirmTossPayment(paymentKey, orderId, amount);
+  const result = await confirmTossPayment(paymentKey, tossOrderId ?? orderId, amount);
   if (!result.ok) {
     return NextResponse.json({ error: result.message }, { status: 502 });
   }
@@ -148,7 +152,7 @@ export async function POST(request: NextRequest) {
   setCheckoutPassword(
     orderId,
     password,
-    { paymentKey, orderId, amount },
+    { paymentKey, orderId: tossOrderId ?? orderId, amount },
     phone ?? null,
     tier,
   );

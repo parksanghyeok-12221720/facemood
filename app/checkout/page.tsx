@@ -10,6 +10,7 @@ import KakaoChannelDiscountPopup from "@/app/components/KakaoChannelDiscountPopu
 import { KAKAO_CHANNEL_DISCOUNT_KRW, KAKAO_DISCOUNT_APPLIED_KEY } from "@/lib/kakaoChannel";
 import { MALE_PREMIUM_PRICE_KRW } from "@/lib/payment";
 import { TEST_AMOUNT_KRW, isTestPhone } from "@/lib/testPayment";
+import { makeOrderId } from "@/lib/orderId";
 
 const REPORT_ID_KEY = "facemood_report_id";
 const PENDING_PASSWORD_KEY = "facemood_pending_password";
@@ -653,7 +654,9 @@ export default function CheckoutPage() {
       sessionStorage.setItem(PENDING_KAKAO_DISCOUNT_KEY, kakaoDiscountApplied ? "1" : "0");
 
       await widgets.requestPayment({
-        orderId: reportId,
+        // A fresh suffix per attempt: Toss rejects an orderId that was
+        // already approved and cancelled, which blocked paying again.
+        orderId: makeOrderId(reportId),
         orderName:
           tier === "premiumMatch"
             ? "FACEMOOD Premium + Match 번들"
